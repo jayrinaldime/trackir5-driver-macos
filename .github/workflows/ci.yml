@@ -1,0 +1,46 @@
+name: Build & Release (macOS arm64)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install libusb
+        run: brew install libusb
+
+      - name: Build native arm64 driver & CLI
+        run: |
+          make all
+          file build/libtrackir5.dylib build/trackir5_cli
+          python3 -m py_compile tools/extract_firmware.py
+
+      - name: Package CLI & extractor
+        run: |
+          mkdir -p dist stage/trackir5-driver-macos
+          cp build/trackir5_cli build/libtrackir5.dylib tools/extract_firmware.py README.md LICENSE stage/trackir5-driver-macos/
+          (cd stage && zip -rq ../dist/trackir5-driver-macos-arm64.zip trackir5-driver-macos)
+          ls -lh dist/
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: trackir5-driver-macos-arm64
+          path: dist/trackir5-driver-macos-arm64.zip
+
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/trackir5-driver-macos-arm64.zip
+          generate_release_notes: true
