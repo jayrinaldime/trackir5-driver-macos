@@ -1,0 +1,11 @@
+build/
+dist/
+*.o
+*.a
+*.dylib
+*.rbf
+*.fw
+*.dSYM/
+__pycache__/
+*.py[cod]
+.DS_Store
